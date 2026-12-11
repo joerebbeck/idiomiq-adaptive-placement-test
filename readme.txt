@@ -2,9 +2,9 @@
 Contributors: joerebbeck
 Tags: cefr, placement test, english test, lead generation, esl
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.5
+Stable tag: 1.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,9 +146,14 @@ Site owners should include the following information in their own Privacy Policy
 7. Quiz Settings, After the Quiz — customise the results screen and margin-of-error label, with a live preview.
 8. Messages — customise the student results email and the new-lead admin notification, including placeholders.
 9. Questions — manage question banks, add or edit questions, and bulk import or export via CSV.
-10. General Settings — test length, target confidence, sub-level labels, brand colour, log retention and rate limiting.
 
 == Changelog ==
+
+= 1.3.6 =
+* Added a %name% placeholder to the student and admin emails, and a Name column in the results log and CSV export (shown when names are collected).
+* Added hooks that let add-ons collect a student name, adjust the student email and replace the end-screen result with a message.
+* Added a dismissible prompt to leave a review once your site has completed 20 tests.
+* Tested with WordPress 7.2.
 
 = 1.3.5 =
 * Fixed the settings live preview so HTML in the start-screen title, subtitle, body and follow-up consent message now renders correctly instead of showing the raw tags.
@@ -187,6 +192,9 @@ Site owners should include the following information in their own Privacy Policy
 * Option to delete all plugin data on uninstall.
 
 == Upgrade Notice ==
+
+= 1.3.6 =
+Adds name support in emails and the results log, plus new add-on hooks. Updates the database table automatically.
 
 = 1.3.5 =
 Fixes HTML rendering in the settings live preview and refreshes the plugin description.

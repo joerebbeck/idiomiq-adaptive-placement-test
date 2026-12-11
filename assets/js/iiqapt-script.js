@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
             quizInterface:     document.getElementById('iiqapt-quiz-interface'),
             startBtn:          document.getElementById('iiqapt-start-btn'),
             emailInput:        document.getElementById('iiqapt-test-email'),
+            nameInput:         document.getElementById('iiqapt-test-name'),
             emailError:        document.getElementById('iiqapt-email-error')
         },
 
@@ -210,6 +211,16 @@ document.addEventListener('DOMContentLoaded', function() {
         handleStart: function() {
             const email = this.elements.emailInput ? this.elements.emailInput.value.trim() : '';
 
+            // The name field is only rendered when name collection is enabled.
+            if (this.elements.nameInput && !this.elements.nameInput.value.trim()) {
+                if (this.elements.emailError) {
+                    this.elements.emailError.textContent = iiqapt_ajax.i18n.valid_name;
+                    this.elements.emailError.style.display = 'block';
+                }
+                this.elements.nameInput.focus();
+                return;
+            }
+
             if (!email || !email.includes('@')) {
                 if (this.elements.emailError) {
                     this.elements.emailError.textContent = iiqapt_ajax.i18n.valid_email;
@@ -337,6 +348,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (emailInput && emailInput.value) {
                 formData.append('email', emailInput.value);
             }
+            if (this.elements.nameInput && this.elements.nameInput.value) {
+                formData.append('name', this.elements.nameInput.value.trim());
+            }
 
             fetch(iiqapt_ajax.ajax_url, {
                 method: 'POST',
@@ -353,7 +367,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     const targetError = parseFloat(iiqapt_ajax.target_error) || 8;
                     if (response.data.finished) {
                         this.dispatch('analysing-update', { card: this.elements.appContainer, errorRate: targetError, targetError: targetError, finished: true });
-                        this.renderResults(response.data.level, response.data.theta, response.data.error_rate);
+                        // A completion response may carry a message instead of a level.
+                        if (response.data.level) {
+                            this.renderResults(response.data.level, response.data.theta, response.data.error_rate);
+                        } else {
+                            this.renderMessage(response.data.message || '');
+                        }
                         this.dispatch('analysing-end', { card: this.elements.appContainer, finished: true });
                     } else {
                         this.dispatch('analysing-update', { card: this.elements.appContainer, errorRate: response.data.error_rate, targetError: targetError, finished: false });
@@ -378,6 +397,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.error('Submission Error:', error);
                 this.showError(error.message + '. ' + iiqapt_ajax.i18n.retry);
             });
+        },
+
+        /**
+         * Show a completion message in place of the result (no level, scale or retake).
+         * @param {string} message - Admin-authored HTML, sanitised server-side.
+         */
+        renderMessage: function(message) {
+            this.setCardState('after');
+            this.elements.questionText.innerHTML = '';
+            this.elements.questionText.style.display = 'none';
+            this.elements.optionsContainer.innerHTML = '<div class="iiqapt-result-message" style="text-align: center; padding: 20px;"></div>';
+            this.elements.optionsContainer.firstChild.innerHTML = message;
+            this.updateProgressBar(100);
         },
 
         renderResults: function(level, theta, dynamicErrorRate) {

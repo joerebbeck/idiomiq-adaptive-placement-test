@@ -46,6 +46,11 @@ $opt_align     = get_option( 'iiqapt_during_options_align', 'center' );
             <?php if ( $body ) : ?>
                 <div style="margin-bottom: 20px; text-align: center;"><?php echo wp_kses_post( $body ); ?></div>
             <?php endif; ?>
+            <?php if ( apply_filters( 'iiqapt_collect_name', false ) ) : ?>
+            <div style="margin-bottom: 12px; text-align: center;">
+                <input type="text" id="iiqapt-test-name" autocomplete="name" placeholder="<?php echo esc_attr( apply_filters( 'iiqapt_name_placeholder', __( 'Full name', 'idiomiq-adaptive-placement-test' ) ) ); ?>" style="width: 100%; padding: 16px; border: 2px solid var(--iiqapt-border-color); border-radius: 12px; font-size: 1rem; box-sizing: border-box; text-align: center;">
+            </div>
+            <?php endif; ?>
             <div style="margin-bottom: 20px; text-align: center;">
                 <input type="email" id="iiqapt-test-email" placeholder="<?php echo esc_attr( $placeholder ); ?>" style="width: 100%; padding: 16px; border: 2px solid var(--iiqapt-border-color); border-radius: 12px; font-size: 1rem; box-sizing: border-box; text-align: center;">
                 <p id="iiqapt-email-error" role="alert" style="display:none; color:#c0392b; margin-top:8px; font-size:0.9em;"></p>

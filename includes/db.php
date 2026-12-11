@@ -44,6 +44,7 @@ function iiqapt_create_questions_table() {
     dbDelta( "CREATE TABLE $logs_table (
         id mediumint(9) NOT NULL AUTO_INCREMENT,
         email varchar(255) NOT NULL,
+        student_name varchar(255) NOT NULL DEFAULT '',
         level varchar(10) NOT NULL,
         bank_name varchar(255) NOT NULL DEFAULT '',
         score_data text NOT NULL,
@@ -1333,7 +1334,7 @@ function iiqapt_insert_sample_questions() {
 /**
  * Log a completed test result.
  */
-function iiqapt_log_result( $email, $level, $bank_id, $score_data = '', $theta = null, $se = null, $sub_level = '', $duration_seconds = null ) {
+function iiqapt_log_result( $email, $level, $bank_id, $score_data = '', $theta = null, $se = null, $sub_level = '', $duration_seconds = null, $student_name = '' ) {
     global $wpdb;
     $logs_table  = $wpdb->prefix . 'iiqapt_attempt_logs';
     $banks_table = $wpdb->prefix . 'iiqapt_question_banks';
@@ -1342,6 +1343,7 @@ function iiqapt_log_result( $email, $level, $bank_id, $score_data = '', $theta =
 
     $wpdb->insert( $logs_table, [
         'email'            => $email,
+        'student_name'     => $student_name,
         'level'            => $level,
         'bank_name'        => $bank_name ? $bank_name : 'Unknown Bank',
         'score_data'       => $score_data,

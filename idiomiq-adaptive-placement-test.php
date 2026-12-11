@@ -3,7 +3,7 @@
  * Plugin Name: IdiomIQ Adaptive Placement Test
  * Plugin URI:  https://idiomiq.com/iiqapt/
  * Description: Adaptive CEFR placement test (A2–C2) for schools and educators. Preconfigured English bank; Bayesian IRT for efficiency and more accurate results.
- * Version:     1.3.5
+ * Version:     1.3.6
  * Author:      IdiomIQ
  * Author URI:  https://idiomiq.com
  * License:     GPLv2 or later
@@ -15,13 +15,14 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'IIQAPT_VERSION', '1.3.5' );
+define( 'IIQAPT_VERSION', '1.3.6' );
 define( 'IIQAPT_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 
 require_once IIQAPT_PLUGIN_PATH . 'includes/cefr-colors.php';
 require_once IIQAPT_PLUGIN_PATH . 'includes/db.php';
 require_once IIQAPT_PLUGIN_PATH . 'includes/ajax.php';
 require_once IIQAPT_PLUGIN_PATH . 'includes/admin-settings.php';
+require_once IIQAPT_PLUGIN_PATH . 'includes/review-notice.php';
 
 function iiqapt_activate() {
     iiqapt_create_questions_table();
@@ -92,6 +93,8 @@ function iiqapt_uninstall() {
         delete_option( $option );
     }
 
+    delete_metadata( 'user', 0, 'iiqapt_review_notice', '', true );
+
     wp_clear_scheduled_hook( 'iiqapt_daily_log_cleanup' );
 }
 register_uninstall_hook( __FILE__, 'iiqapt_uninstall' );
@@ -115,9 +118,9 @@ function iiqapt_run_log_cleanup() {
 add_action( 'iiqapt_daily_log_cleanup', 'iiqapt_run_log_cleanup' );
 
 function iiqapt_update_db_check() {
-    if ( get_option( 'iiqapt_db_version' ) !== '1.5.1' ) {
+    if ( get_option( 'iiqapt_db_version' ) !== '1.6.0' ) {
         iiqapt_create_questions_table();
-        update_option( 'iiqapt_db_version', '1.5.1' );
+        update_option( 'iiqapt_db_version', '1.6.0' );
     }
 }
 add_action( 'plugins_loaded', 'iiqapt_update_db_check' );
@@ -159,6 +162,7 @@ function iiqapt_enqueue_scripts() {
         'error_rate_label' => wp_kses_post( get_option( 'iiqapt_error_rate_label', '' ) ),
         'i18n'             => [
             'valid_email'      => __( 'Please enter a valid email address.', 'idiomiq-adaptive-placement-test' ),
+            'valid_name'       => __( 'Please enter your name.', 'idiomiq-adaptive-placement-test' ),
             'error_loading'    => __( 'Error loading test.', 'idiomiq-adaptive-placement-test' ),
             'connection_error' => __( 'Connection Error', 'idiomiq-adaptive-placement-test' ),
             'analyzing'        => get_option( 'iiqapt_during_analysing', __( 'Analysing your answers...', 'idiomiq-adaptive-placement-test' ) ),

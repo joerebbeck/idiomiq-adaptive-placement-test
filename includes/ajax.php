@@ -292,14 +292,27 @@ function iiqapt_submit_answers() {
         $footer_default = "<hr style=\"margin: 30px 0; border: none; border-top: 1px solid #e5e7eb;\">\n<p style=\"font-size: 0.85em; color: #6b7280;\">You are receiving this email because you completed a level test on our website.</p>";
         $footer         = get_option( 'iiqapt_email_footer' ) ?: $footer_default;
 
+        $student_name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+
         if ( isset( $_POST['email'] ) && is_email( wp_unslash( $_POST['email'] ) ) ) {
             $to            = sanitize_email( wp_unslash( $_POST['email'] ) );
             $email         = $to;
             $subject       = get_option( 'iiqapt_email_subject' ) ?: __( 'Your English Level Test Results', 'idiomiq-adaptive-placement-test' );
             $body_template = get_option( 'iiqapt_email_body' ) ?: "<p>Dear Student,</p>\n<p>Thank you for completing our English level test.</p>\n<p>Your estimated CEFR level is: <strong>%s</strong></p>\n<p>A member of our team will be in touch shortly to discuss your results and recommend the right course for you.</p>";
-            $body          = sprintf( $body_template, $final_level ) . $footer;
-            $headers       = [ 'Content-Type: text/html; charset=UTF-8' ];
-            wp_mail( $to, $subject, $body, $headers );
+            // Swap %name% for a %-free token first: sprintf() would reject "%n" as a format specifier.
+            $body          = str_replace( '%name%', '{{iiqapt_name}}', $body_template );
+            $body          = str_replace( '{{iiqapt_name}}', esc_html( $student_name ), sprintf( $body, $final_level ) );
+
+            // Allow add-ons to change the student email; an empty body skips sending.
+            $student_mail = apply_filters( 'iiqapt_student_email', [ 'subject' => $subject, 'body' => $body ], [
+                'email' => $email,
+                'name'  => $student_name,
+                'level' => $final_level,
+            ] );
+            if ( ! empty( $student_mail['body'] ) ) {
+                $headers = [ 'Content-Type: text/html; charset=UTF-8' ];
+                wp_mail( $to, $student_mail['subject'], $student_mail['body'] . $footer, $headers );
+            }
         }
 
         // Admin notification
@@ -310,7 +323,7 @@ function iiqapt_submit_answers() {
                 $bank_name           = $bank->name;
                 $admin_subject       = get_option( 'iiqapt_admin_email_subject' ) ?: __( 'New Level Test Completed', 'idiomiq-adaptive-placement-test' );
                 $admin_body_template = get_option( 'iiqapt_admin_email_body' ) ?: "<p>A student has completed the English level test.</p>\n<ul>\n<li><strong>Email:</strong> %email%</li>\n<li><strong>Result:</strong> %level%</li>\n<li><strong>Question Bank:</strong> %bank%</li>\n</ul>";
-                $admin_body          = str_replace( [ '%email%', '%level%', '%bank%' ], [ $email, $final_level, $bank_name ], $admin_body_template ) . $footer;
+                $admin_body          = str_replace( [ '%email%', '%name%', '%level%', '%bank%' ], [ $email, esc_html( $student_name ), $final_level, $bank_name ], $admin_body_template ) . $footer;
                 $headers             = [ 'Content-Type: text/html; charset=UTF-8' ];
                 foreach ( $admin_emails as $admin_email ) {
                     wp_mail( $admin_email, $admin_subject, $admin_body, $headers );
@@ -318,15 +331,20 @@ function iiqapt_submit_answers() {
             }
         }
 
-        iiqapt_log_result( $email, $final_level, $bank_id, wp_json_encode( $score_data ), $theta, $se, $sub_level, $duration_seconds );
+        iiqapt_log_result( $email, $final_level, $bank_id, wp_json_encode( $score_data ), $theta, $se, $sub_level, $duration_seconds, $student_name );
 
-        wp_send_json_success( [
+        // Allow add-ons to replace the result with a message (return 'message' and no 'level').
+        wp_send_json_success( apply_filters( 'iiqapt_result_response', [
             'finished'   => true,
             'level'      => $final_level,
             'theta'      => $theta,
             'error_rate' => $error_pct,
             'sub_level'  => $sub_level,
-        ] );
+        ], [
+            'email' => $email,
+            'name'  => $student_name,
+            'level' => $final_level,
+        ] ) );
         return;
     }
 

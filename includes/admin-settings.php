@@ -373,9 +373,9 @@ function iiqapt_handle_tool_actions() {
         header( 'Expires: 0' );
 
         $output = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-        fputcsv( $output, [ 'id', 'date', 'email', 'level', 'sub_level', 'theta', 'se', 'bank_name' ] );
+        fputcsv( $output, [ 'id', 'date', 'email', 'name', 'level', 'sub_level', 'theta', 'se', 'bank_name' ] );
         foreach ( $logs as $log ) {
-            fputcsv( $output, [ $log['id'], $log['date'], $log['email'], $log['level'], $log['sub_level'] ?? '', $log['theta'] ?? '', $log['se'] ?? '', $log['bank_name'] ] );
+            fputcsv( $output, [ $log['id'], $log['date'], $log['email'], $log['student_name'] ?? '', $log['level'], $log['sub_level'] ?? '', $log['theta'] ?? '', $log['se'] ?? '', $log['bank_name'] ] );
         }
         fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
         exit;
@@ -659,7 +659,7 @@ function iiqapt_email_body_cb() {
     $body    = get_option( 'iiqapt_email_body' ) ?: $default;
     iiqapt_html_textarea( 'iiqapt_email_body', $body, 8, 'iiqapt-email-body' );
     // translators: %s is a CEFR level code such as B1 or C2.
-    echo '<p class="description">' . esc_html__( 'Use %s as a placeholder for the student\'s CEFR level (e.g. B1). HTML is supported.', 'idiomiq-adaptive-placement-test' ) . '</p>';
+    echo '<p class="description">' . esc_html__( 'Use %s as a placeholder for the student\'s CEFR level (e.g. B1) and %name% for their name, if collected. HTML is supported.', 'idiomiq-adaptive-placement-test' ) . '</p>';
 }
 
 function iiqapt_sort_link( $column, $label, $current_orderby, $current_order, $bank_filter, $email_filter = '' ) {
@@ -713,9 +713,10 @@ function iiqapt_admin_email_body_cb() {
     $body    = get_option( 'iiqapt_admin_email_body' ) ?: $default;
     iiqapt_html_textarea( 'iiqapt_admin_email_body', $body, 8, 'iiqapt-admin-email-body' );
     echo '<p class="description">' . esc_html( sprintf(
-        /* translators: %1$s, %2$s and %3$s are the literal tokens %email%, %level% and %bank% that users type into the email body. */
-        __( 'Placeholders: %1$s, %2$s, %3$s. HTML is supported.', 'idiomiq-adaptive-placement-test' ),
+        /* translators: %1$s, %2$s, %3$s and %4$s are the literal tokens %email%, %name%, %level% and %bank% that users type into the email body. */
+        __( 'Placeholders: %1$s, %2$s (if collected), %3$s, %4$s. HTML is supported.', 'idiomiq-adaptive-placement-test' ),
         '%email%',
+        '%name%',
         '%level%',
         '%bank%'
     ) ) . '</p>';
@@ -1591,6 +1592,10 @@ function iiqapt_settings_page_html() {
             $logs_table = $wpdb->prefix . 'iiqapt_attempt_logs';
 
             // Validate sort params
+            // Only show the Name column when names are being collected or have been recorded.
+            $show_names = apply_filters( 'iiqapt_collect_name', false )
+                || (bool) $wpdb->get_var( "SELECT 1 FROM {$logs_table} WHERE student_name <> '' LIMIT 1" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared
+
             $allowed_orderby = [ 'date', 'email', 'level', 'bank_name' ];
             $orderby      = isset( $_GET['orderby'] ) && in_array( sanitize_key( $_GET['orderby'] ), $allowed_orderby, true )
                 ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'date';
@@ -1681,6 +1686,7 @@ function iiqapt_settings_page_html() {
                             <?php if ( $is_admin ) : ?><th style="width:32px;"><input type="checkbox" id="iiqapt-select-all" title="<?php esc_attr_e( 'Select all', 'idiomiq-adaptive-placement-test' ); ?>"></th><?php endif; ?>
                             <th><?php echo iiqapt_sort_link( 'date',      __( 'Date', 'idiomiq-adaptive-placement-test' ),          $orderby, $order, $bank_filter, $email_filter ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                             <th><?php echo iiqapt_sort_link( 'email',     __( 'Email', 'idiomiq-adaptive-placement-test' ),         $orderby, $order, $bank_filter, $email_filter ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
+                            <?php if ( $show_names ) : ?><th><?php esc_html_e( 'Name', 'idiomiq-adaptive-placement-test' ); ?></th><?php endif; ?>
                             <th><?php echo iiqapt_sort_link( 'bank_name', __( 'Question Bank', 'idiomiq-adaptive-placement-test' ), $orderby, $order, $bank_filter, $email_filter ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                             <th><?php echo iiqapt_sort_link( 'level',     __( 'Result', 'idiomiq-adaptive-placement-test' ),        $orderby, $order, $bank_filter, $email_filter ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                             <th><?php esc_html_e( 'Confidence', 'idiomiq-adaptive-placement-test' ); ?></th>
@@ -1721,6 +1727,7 @@ function iiqapt_settings_page_html() {
                                 <?php if ( $is_admin ) : ?><td><input type="checkbox" name="log_ids[]" value="<?php echo esc_attr( (string) $log->id ); ?>"></td><?php endif; ?>
                                 <td><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $log->date ) ) ); ?></td>
                                 <td><?php echo esc_html( $log->email ); ?></td>
+                                <?php if ( $show_names ) : ?><td><?php echo esc_html( $log->student_name ?? '' ); ?></td><?php endif; ?>
                                 <td><?php echo esc_html( $log->bank_name ); ?></td>
                                 <td><span class="badge"><?php echo esc_html( $result_display ); ?></span></td>
                                 <td><?php echo esc_html( $confidence ); ?></td>
