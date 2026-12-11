@@ -292,7 +292,7 @@ function iiqapt_submit_answers() {
         $footer_default = "<hr style=\"margin: 30px 0; border: none; border-top: 1px solid #e5e7eb;\">\n<p style=\"font-size: 0.85em; color: #6b7280;\">You are receiving this email because you completed a level test on our website.</p>";
         $footer         = get_option( 'iiqapt_email_footer' ) ?: $footer_default;
 
-        $student_name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+        $student_name = isset( $_POST['name'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST['name'] ) ), 0, 100 ) : ''; // fits the 255-char column with room for multibyte
 
         if ( isset( $_POST['email'] ) && is_email( wp_unslash( $_POST['email'] ) ) ) {
             $to            = sanitize_email( wp_unslash( $_POST['email'] ) );

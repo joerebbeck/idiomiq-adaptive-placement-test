@@ -25,7 +25,7 @@ function iiqapt_review_notice() {
     $logs_table = $wpdb->prefix . 'iiqapt_attempt_logs';
     // MAX(id) rather than COUNT(*): the log-retention cleanup deletes old rows,
     // but the auto-increment id keeps counting every test ever completed.
-    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name built from $wpdb->prefix; cheap indexed read
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- table name built from $wpdb->prefix; cheap indexed read
     $total = (int) $wpdb->get_var( "SELECT MAX(id) FROM {$logs_table}" );
     if ( $total < IIQAPT_REVIEW_THRESHOLD ) return;
 

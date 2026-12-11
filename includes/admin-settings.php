@@ -425,6 +425,16 @@ function iiqapt_handle_tool_actions() {
 add_action('admin_init', 'iiqapt_handle_tool_actions');
 
 /**
+ * Neutralise spreadsheet formulas in a CSV cell. Student-supplied values
+ * (name, email) could otherwise run as formulas when the export is opened
+ * in Excel or Google Sheets.
+ */
+function iiqapt_csv_safe( $value ) {
+    $value = (string) $value;
+    return ( '' !== $value && ! is_numeric( $value ) && false !== strpos( "=+-@\t\r", $value[0] ) ) ? "'" . $value : $value;
+}
+
+/**
  * Handle Results actions (export / delete attempts).
  * Available to Editors (and roles with the same capability, e.g. WooCommerce
  * Shop Managers) — the same users who can view the Results tab.
@@ -461,7 +471,7 @@ function iiqapt_handle_log_actions() {
         $output = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
         fputcsv( $output, [ 'id', 'date', 'email', 'name', 'level', 'sub_level', 'theta', 'se', 'bank_name' ] );
         foreach ( $logs as $log ) {
-            fputcsv( $output, [ $log['id'], $log['date'], $log['email'], $log['student_name'] ?? '', $log['level'], $log['sub_level'] ?? '', $log['theta'] ?? '', $log['se'] ?? '', $log['bank_name'] ] );
+            fputcsv( $output, array_map( 'iiqapt_csv_safe', [ $log['id'], $log['date'], $log['email'], $log['student_name'] ?? '', $log['level'], $log['sub_level'] ?? '', $log['theta'] ?? '', $log['se'] ?? '', $log['bank_name'] ] ) );
         }
         fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
         exit;
@@ -470,7 +480,7 @@ function iiqapt_handle_log_actions() {
     // Delete Logs
     if ( isset( $_POST['iiqapt_action'] ) && 'delete_logs' === $_POST['iiqapt_action'] ) {
         check_admin_referer( 'iiqapt_delete_logs_nonce' );
-        $days = absint( wp_unslash( $_POST['log_days'] ?? 30 ) );
+        $days = max( 1, absint( wp_unslash( $_POST['log_days'] ?? 30 ) ) ); // 0 would delete every attempt
         global $wpdb;
         $logs_table = $wpdb->prefix . 'iiqapt_attempt_logs';
         $wpdb->query($wpdb->prepare("DELETE FROM $logs_table WHERE date < DATE_SUB(NOW(), INTERVAL %d DAY)", $days));
@@ -1680,7 +1690,7 @@ function iiqapt_settings_page_html() {
                     <input type="hidden" name="iiqapt_action" value="delete_logs">
                     <?php wp_nonce_field( 'iiqapt_delete_logs_nonce' ); ?>
                     <label><?php esc_html_e( 'Delete attempts older than:', 'idiomiq-adaptive-placement-test' ); ?></label>
-                    <input type="number" name="log_days" value="30" style="width:60px;"> <?php esc_html_e( 'days', 'idiomiq-adaptive-placement-test' ); ?>
+                    <input type="number" name="log_days" value="30" min="1" style="width:60px;"> <?php esc_html_e( 'days', 'idiomiq-adaptive-placement-test' ); ?>
                     <?php submit_button( __( 'Delete Old Attempts', 'idiomiq-adaptive-placement-test' ), 'delete', 'submit', false ); ?>
                 </form>
                 <?php endif; ?>

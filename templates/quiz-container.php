@@ -48,7 +48,7 @@ $opt_align     = get_option( 'iiqapt_during_options_align', 'center' );
             <?php endif; ?>
             <?php if ( apply_filters( 'iiqapt_collect_name', false ) ) : ?>
             <div style="margin-bottom: 12px; text-align: center;">
-                <input type="text" id="iiqapt-test-name" autocomplete="name" placeholder="<?php echo esc_attr( apply_filters( 'iiqapt_name_placeholder', __( 'Full name', 'idiomiq-adaptive-placement-test' ) ) ); ?>" style="width: 100%; padding: 16px; border: 2px solid var(--iiqapt-border-color); border-radius: 12px; font-size: 1rem; box-sizing: border-box; text-align: center;">
+                <input type="text" id="iiqapt-test-name" autocomplete="name" maxlength="100" placeholder="<?php echo esc_attr( apply_filters( 'iiqapt_name_placeholder', __( 'Full name', 'idiomiq-adaptive-placement-test' ) ) ); ?>" style="width: 100%; padding: 16px; border: 2px solid var(--iiqapt-border-color); border-radius: 12px; font-size: 1rem; box-sizing: border-box; text-align: center;">
             </div>
             <?php endif; ?>
             <div style="margin-bottom: 20px; text-align: center;">

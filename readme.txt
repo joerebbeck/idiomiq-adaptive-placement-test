@@ -4,7 +4,7 @@ Tags: cefr, placement test, english test, lead generation, esl
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.9
+Stable tag: 1.3.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,11 @@ Site owners should include the following information in their own Privacy Policy
 
 == Changelog ==
 
+= 1.3.10 =
+* Security: the results CSV export now neutralises values that spreadsheet apps would run as formulas.
+* Student names are limited to 100 characters, so very long names can no longer stop a result from being saved.
+* "Delete attempts older than" now requires at least 1 day, so it can't delete every result by mistake.
+
 = 1.3.9 =
 * Test results are now saved before the admin notification is sent, and add-ons can extend the admin notification email.
 * Editors and Shop Managers can now export and delete results, not just view them.
@@ -204,6 +209,9 @@ Site owners should include the following information in their own Privacy Policy
 * Option to delete all plugin data on uninstall.
 
 == Upgrade Notice ==
+
+= 1.3.10 =
+Security hardening for the results CSV export, plus safer result deletion.
 
 = 1.3.9 =
 Adds a hook for extending the admin notification email.
