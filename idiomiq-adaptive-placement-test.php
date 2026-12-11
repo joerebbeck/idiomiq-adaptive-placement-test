@@ -3,7 +3,7 @@
  * Plugin Name: IdiomIQ Adaptive Placement Test
  * Plugin URI:  https://idiomiq.com/iiqapt/
  * Description: Adaptive CEFR placement test (A2–C2) for schools and educators. Preconfigured English bank; Bayesian IRT for efficiency and more accurate results.
- * Version:     1.3.7
+ * Version:     1.3.8
  * Author:      IdiomIQ
  * Author URI:  https://idiomiq.com
  * License:     GPLv2 or later
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'IIQAPT_VERSION', '1.3.7' );
+define( 'IIQAPT_VERSION', '1.3.8' );
 define( 'IIQAPT_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 
 require_once IIQAPT_PLUGIN_PATH . 'includes/cefr-colors.php';
@@ -158,6 +158,7 @@ function iiqapt_enqueue_scripts() {
         'ajax_url'         => admin_url( 'admin-ajax.php' ),
         'nonce'            => wp_create_nonce( 'iiqapt_nonce' ),
         'target_error'     => max( 1, (int) get_option( 'iiqapt_target_error', 8 ) ),
+        'max_batches'      => max( 1, (int) get_option( 'iiqapt_max_batches', 10 ) ),
         'show_error_rate'  => (int) get_option( 'iiqapt_show_error_rate', 1 ),
         'error_rate_label' => wp_kses_post( get_option( 'iiqapt_error_rate_label', '' ) ),
         'i18n'             => [

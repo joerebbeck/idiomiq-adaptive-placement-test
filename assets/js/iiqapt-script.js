@@ -549,10 +549,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 this.elements.optionsContainer.appendChild(btn);
             });
 
-            // 5. Update question counter
+            // 5. Update question counter — overall position in the longest possible test
+            const maxQuestions = (parseInt(iiqapt_ajax.max_batches, 10) || 10) * 5;
             if (this.settings.showCounter && this.elements.counterEl) {
-                const n     = this.state.currentIndex + 1;
-                const total = this.state.questions.length;
+                const n     = Math.min(this.state.questionCount + 1, maxQuestions);
+                const total = maxQuestions;
                 this.elements.counterEl.textContent = (this.settings.counterFormat || 'Question %n% of %total%')
                     .replace('%n%', n).replace('%total%', total);
                 this.elements.counterEl.style.display = '';
@@ -564,9 +565,10 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             this.state.selectedOptionId = null;
 
-            // 7. Update Progress Bar (Simple calculation based on batch size of 5)
-            const progress = ((this.state.currentIndex) / 5) * 100;
-            this.updateProgressBar(progress);
+            // 7. Update Progress Bar — overall progress through the longest possible test
+            // (max batches × 5 questions). If the test converges early the results screen
+            // fills it to 100%.
+            this.updateProgressBar((this.state.questionCount / maxQuestions) * 100);
         },
 
         /**

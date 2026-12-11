@@ -794,7 +794,7 @@ function iiqapt_during_counter_format_cb() {
     $value = get_option( 'iiqapt_during_counter_format', 'Question %n% of %total%' );
     echo '<div id="iiqapt-counter-format-row">';
     echo '<input type="text" name="iiqapt_during_counter_format" value="' . esc_attr( $value ) . '" class="regular-text">';
-    echo '<p class="description">' . esc_html__( 'Placeholders: %n% = current question number, %total% = questions per batch (5).', 'idiomiq-adaptive-placement-test' ) . '</p>';
+    echo '<p class="description">' . esc_html__( 'Placeholders: %n% = current question number, %total% = total questions (Max Batches × 5).', 'idiomiq-adaptive-placement-test' ) . '</p>';
     echo '</div>';
 }
 
@@ -970,6 +970,7 @@ function iiqapt_admin_enqueue() {
         'primaryColor'  => get_option( 'iiqapt_primary_color', '' ) ?: '#2563eb',
         'labelEditHtml' => __( 'Edit HTML', 'idiomiq-adaptive-placement-test' ),
         'labelPreview'  => __( 'Preview', 'idiomiq-adaptive-placement-test' ),
+        'maxQuestions'  => max( 1, (int) get_option( 'iiqapt_max_batches', 10 ) ) * 5,
     ] );
 
     wp_enqueue_script(
@@ -1220,7 +1221,7 @@ function iiqapt_settings_page_html() {
                             $pv_opt_bw         = absint( get_option( 'iiqapt_during_option_border_width',  2 ) );
                             $pv_opt_rad        = absint( get_option( 'iiqapt_during_option_border_radius', 12 ) );
                             $pv_opt_bc         = get_option( 'iiqapt_during_option_border_color', '#e5e7eb' ) ?: '#e5e7eb';
-                            $pv_ctr_text       = str_replace( [ '%n%', '%total%' ], [ '2', '5' ], $pv_ctr_fmt );
+                            $pv_ctr_text       = str_replace( [ '%n%', '%total%' ], [ '2', (string) ( max( 1, (int) get_option( 'iiqapt_max_batches', 10 ) ) * 5 ) ], $pv_ctr_fmt );
                             $pv_dyslexic_on     = (bool) get_option( 'iiqapt_during_dyslexic_enabled', 1 );
                             $pv_dyslexic_label  = get_option( 'iiqapt_during_dyslexic_off', __( 'Change to dyslexia friendly font', 'idiomiq-adaptive-placement-test' ) );
                             $pv_dys_color       = get_option( 'iiqapt_during_dyslexic_color',  '#6b7280' ) ?: '#6b7280';

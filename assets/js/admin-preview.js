@@ -217,7 +217,7 @@ function iiqaptBind(selectors, update) {
             prevCounter.style.color      = iiqaptVal('iiqapt_during_counter_color',  '#6b7280');
             prevCounter.style.fontSize   = iiqaptVal('iiqapt_during_counter_size',   '13') + 'px';
             prevCounter.style.fontWeight = iiqaptVal('iiqapt_during_counter_weight', '400');
-            if (ctrFmt) prevCounter.textContent = ctrFmt.value.replace('%n%','2').replace('%total%','5');
+            if (ctrFmt) prevCounter.textContent = ctrFmt.value.replace('%n%','2').replace('%total%', (typeof iiqaptAdminData !== 'undefined' && iiqaptAdminData.maxQuestions) || 50);
         }
 
         if (prevQuestion) {
