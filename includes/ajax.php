@@ -315,6 +315,9 @@ function iiqapt_submit_answers() {
             }
         }
 
+        // Log before the admin notification so add-ons can reference the saved attempt.
+        $log_id = iiqapt_log_result( $email, $final_level, $bank_id, wp_json_encode( $score_data ), $theta, $se, $sub_level, $duration_seconds, $student_name );
+
         // Admin notification
         $admin_emails_raw = get_option( 'iiqapt_admin_email', get_option( 'admin_email' ) );
         if ( ! empty( $admin_emails_raw ) ) {
@@ -323,15 +326,20 @@ function iiqapt_submit_answers() {
                 $bank_name           = $bank->name;
                 $admin_subject       = get_option( 'iiqapt_admin_email_subject' ) ?: __( 'New Level Test Completed', 'idiomiq-adaptive-placement-test' );
                 $admin_body_template = get_option( 'iiqapt_admin_email_body' ) ?: "<p>A student has completed the English level test.</p>\n<ul>\n<li><strong>Email:</strong> %email%</li>\n<li><strong>Result:</strong> %level%</li>\n<li><strong>Question Bank:</strong> %bank%</li>\n</ul>";
-                $admin_body          = str_replace( [ '%email%', '%name%', '%level%', '%bank%' ], [ $email, esc_html( $student_name ), $final_level, $bank_name ], $admin_body_template ) . $footer;
+                $admin_body          = str_replace( [ '%email%', '%name%', '%level%', '%bank%' ], [ $email, esc_html( $student_name ), $final_level, $bank_name ], $admin_body_template );
+                // Allow add-ons to extend the admin email (the footer is appended afterwards).
+                $admin_body          = apply_filters( 'iiqapt_admin_email_body', $admin_body, [
+                    'log_id' => $log_id,
+                    'email'  => $email,
+                    'name'   => $student_name,
+                    'level'  => $final_level,
+                ] ) . $footer;
                 $headers             = [ 'Content-Type: text/html; charset=UTF-8' ];
                 foreach ( $admin_emails as $admin_email ) {
                     wp_mail( $admin_email, $admin_subject, $admin_body, $headers );
                 }
             }
         }
-
-        iiqapt_log_result( $email, $final_level, $bank_id, wp_json_encode( $score_data ), $theta, $se, $sub_level, $duration_seconds, $student_name );
 
         // Allow add-ons to replace the result with a message (return 'message' and no 'level').
         wp_send_json_success( apply_filters( 'iiqapt_result_response', [

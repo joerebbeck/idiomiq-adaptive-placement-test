@@ -346,77 +346,6 @@ function iiqapt_handle_tool_actions() {
         exit;
     }
 
-    // Export Logs CSV
-    if ( isset( $_POST['iiqapt_action'] ) && 'export_logs_csv' === $_POST['iiqapt_action'] ) {
-        check_admin_referer( 'iiqapt_export_logs_nonce' );
-        global $wpdb;
-        $logs_table  = $wpdb->prefix . 'iiqapt_attempt_logs';
-        $bank_filter = isset( $_POST['bank_filter'] ) ? sanitize_text_field( wp_unslash( $_POST['bank_filter'] ) ) : '';
-        if ( $bank_filter ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-            $logs = $wpdb->get_results(
-                $wpdb->prepare(
-                    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-                    "SELECT * FROM {$logs_table} WHERE bank_name = %s ORDER BY date DESC",
-                    $bank_filter
-                ),
-                ARRAY_A
-            );
-        } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared
-            $logs = $wpdb->get_results( "SELECT * FROM {$logs_table} ORDER BY date DESC", ARRAY_A );
-        }
-
-        header( 'Content-Type: text/csv' );
-        header( 'Content-Disposition: attachment; filename="iiqapt-attempt-logs-' . wp_date( 'Y-m-d' ) . '.csv"' );
-        header( 'Pragma: no-cache' );
-        header( 'Expires: 0' );
-
-        $output = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-        fputcsv( $output, [ 'id', 'date', 'email', 'name', 'level', 'sub_level', 'theta', 'se', 'bank_name' ] );
-        foreach ( $logs as $log ) {
-            fputcsv( $output, [ $log['id'], $log['date'], $log['email'], $log['student_name'] ?? '', $log['level'], $log['sub_level'] ?? '', $log['theta'] ?? '', $log['se'] ?? '', $log['bank_name'] ] );
-        }
-        fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-        exit;
-    }
-
-    // Delete Logs
-    if ( isset( $_POST['iiqapt_action'] ) && 'delete_logs' === $_POST['iiqapt_action'] ) {
-        check_admin_referer( 'iiqapt_delete_logs_nonce' );
-        $days = absint( wp_unslash( $_POST['log_days'] ?? 30 ) );
-        global $wpdb;
-        $logs_table = $wpdb->prefix . 'iiqapt_attempt_logs';
-        $wpdb->query($wpdb->prepare("DELETE FROM $logs_table WHERE date < DATE_SUB(NOW(), INTERVAL %d DAY)", $days));
-        wp_safe_redirect(add_query_arg(['page' => 'iiqapt', 'tab' => 'logs', 'message' => 'logs_deleted'], admin_url('options-general.php')));
-        exit;
-    }
-
-    // Delete individual log entry
-    if ( isset( $_GET['action'] ) && 'delete_log' === $_GET['action'] && isset( $_GET['id'] ) ) {
-        check_admin_referer( 'iiqapt_delete_log_nonce' );
-        global $wpdb;
-        $logs_table = $wpdb->prefix . 'iiqapt_attempt_logs';
-        $wpdb->delete( $logs_table, [ 'id' => absint( wp_unslash( $_GET['id'] ) ) ] );
-        wp_safe_redirect( add_query_arg( [ 'page' => 'iiqapt', 'tab' => 'logs', 'message' => 'log_deleted' ], admin_url( 'options-general.php' ) ) );
-        exit;
-    }
-
-    // Bulk delete log entries
-    if ( isset( $_POST['iiqapt_action'] ) && 'bulk_delete_logs' === $_POST['iiqapt_action'] ) {
-        check_admin_referer( 'iiqapt_bulk_delete_logs_nonce' );
-        $ids = isset( $_POST['log_ids'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['log_ids'] ) ) : [];
-        if ( ! empty( $ids ) ) {
-            global $wpdb;
-            $logs_table   = $wpdb->prefix . 'iiqapt_attempt_logs';
-            $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-            // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-            $wpdb->query( $wpdb->prepare( "DELETE FROM {$logs_table} WHERE id IN ({$placeholders})", $ids ) );
-        }
-        wp_safe_redirect( add_query_arg( [ 'page' => 'iiqapt', 'tab' => 'logs', 'message' => 'logs_deleted' ], admin_url( 'options-general.php' ) ) );
-        exit;
-    }
-
     // Reset Start Screen Defaults
     if ( isset( $_POST['iiqapt_action'] ) && 'reset_start_screen' === $_POST['iiqapt_action'] ) {
         check_admin_referer( 'iiqapt_reset_start_screen_nonce' );
@@ -494,6 +423,87 @@ function iiqapt_handle_tool_actions() {
     }
 }
 add_action('admin_init', 'iiqapt_handle_tool_actions');
+
+/**
+ * Handle Results actions (export / delete attempts).
+ * Available to Editors (and roles with the same capability, e.g. WooCommerce
+ * Shop Managers) — the same users who can view the Results tab.
+ */
+function iiqapt_handle_log_actions() {
+    if ( ! current_user_can( 'edit_others_posts' ) ) return;
+
+    // Export Logs CSV
+    if ( isset( $_POST['iiqapt_action'] ) && 'export_logs_csv' === $_POST['iiqapt_action'] ) {
+        check_admin_referer( 'iiqapt_export_logs_nonce' );
+        global $wpdb;
+        $logs_table  = $wpdb->prefix . 'iiqapt_attempt_logs';
+        $bank_filter = isset( $_POST['bank_filter'] ) ? sanitize_text_field( wp_unslash( $_POST['bank_filter'] ) ) : '';
+        if ( $bank_filter ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $logs = $wpdb->get_results(
+                $wpdb->prepare(
+                    // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                    "SELECT * FROM {$logs_table} WHERE bank_name = %s ORDER BY date DESC",
+                    $bank_filter
+                ),
+                ARRAY_A
+            );
+        } else {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared
+            $logs = $wpdb->get_results( "SELECT * FROM {$logs_table} ORDER BY date DESC", ARRAY_A );
+        }
+
+        header( 'Content-Type: text/csv' );
+        header( 'Content-Disposition: attachment; filename="iiqapt-attempt-logs-' . wp_date( 'Y-m-d' ) . '.csv"' );
+        header( 'Pragma: no-cache' );
+        header( 'Expires: 0' );
+
+        $output = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+        fputcsv( $output, [ 'id', 'date', 'email', 'name', 'level', 'sub_level', 'theta', 'se', 'bank_name' ] );
+        foreach ( $logs as $log ) {
+            fputcsv( $output, [ $log['id'], $log['date'], $log['email'], $log['student_name'] ?? '', $log['level'], $log['sub_level'] ?? '', $log['theta'] ?? '', $log['se'] ?? '', $log['bank_name'] ] );
+        }
+        fclose( $output ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+        exit;
+    }
+
+    // Delete Logs
+    if ( isset( $_POST['iiqapt_action'] ) && 'delete_logs' === $_POST['iiqapt_action'] ) {
+        check_admin_referer( 'iiqapt_delete_logs_nonce' );
+        $days = absint( wp_unslash( $_POST['log_days'] ?? 30 ) );
+        global $wpdb;
+        $logs_table = $wpdb->prefix . 'iiqapt_attempt_logs';
+        $wpdb->query($wpdb->prepare("DELETE FROM $logs_table WHERE date < DATE_SUB(NOW(), INTERVAL %d DAY)", $days));
+        wp_safe_redirect(add_query_arg(['page' => 'iiqapt', 'tab' => 'logs', 'message' => 'logs_deleted'], admin_url('options-general.php')));
+        exit;
+    }
+
+    // Delete individual log entry
+    if ( isset( $_GET['action'] ) && 'delete_log' === $_GET['action'] && isset( $_GET['id'] ) ) {
+        check_admin_referer( 'iiqapt_delete_log_nonce' );
+        global $wpdb;
+        $logs_table = $wpdb->prefix . 'iiqapt_attempt_logs';
+        $wpdb->delete( $logs_table, [ 'id' => absint( wp_unslash( $_GET['id'] ) ) ] );
+        wp_safe_redirect( add_query_arg( [ 'page' => 'iiqapt', 'tab' => 'logs', 'message' => 'log_deleted' ], admin_url( 'options-general.php' ) ) );
+        exit;
+    }
+
+    // Bulk delete log entries
+    if ( isset( $_POST['iiqapt_action'] ) && 'bulk_delete_logs' === $_POST['iiqapt_action'] ) {
+        check_admin_referer( 'iiqapt_bulk_delete_logs_nonce' );
+        $ids = isset( $_POST['log_ids'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['log_ids'] ) ) : [];
+        if ( ! empty( $ids ) ) {
+            global $wpdb;
+            $logs_table   = $wpdb->prefix . 'iiqapt_attempt_logs';
+            $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+            // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+            $wpdb->query( $wpdb->prepare( "DELETE FROM {$logs_table} WHERE id IN ({$placeholders})", $ids ) );
+        }
+        wp_safe_redirect( add_query_arg( [ 'page' => 'iiqapt', 'tab' => 'logs', 'message' => 'logs_deleted' ], admin_url( 'options-general.php' ) ) );
+        exit;
+    }
+}
+add_action( 'admin_init', 'iiqapt_handle_log_actions' );
 
 /**
  * Register settings and fields.
@@ -1019,6 +1029,8 @@ function iiqapt_settings_page_html() {
         return;
     }
     $is_admin = current_user_can( 'manage_options' );
+    // Results (view, export, delete, reports) are open to Editors and Shop Managers.
+    $can_manage_results = current_user_can( 'edit_others_posts' );
 
     // phpcs:disable WordPress.Security.NonceVerification.Recommended -- all GET reads in this function are display-only (tab, sub-tab, filter, sort, message params); all data-mutating paths are handled by iiqapt_handle_question_actions() which calls check_admin_referer()
     $allowed_tabs = [ 'logs', 'quiz', 'messages', 'questions', 'general' ];
@@ -1652,7 +1664,7 @@ function iiqapt_settings_page_html() {
                             <a href="<?php echo esc_url( admin_url( 'options-general.php?page=iiqapt&tab=logs' ) ); ?>" class="button button-secondary"><?php esc_html_e( 'Clear', 'idiomiq-adaptive-placement-test' ); ?></a>
                         <?php endif; ?>
                     </form>
-                    <?php if ( $is_admin ) : ?>
+                    <?php if ( $can_manage_results ) : ?>
                     <!-- Export -->
                     <form method="post" action="">
                         <input type="hidden" name="iiqapt_action" value="export_logs_csv">
@@ -1662,7 +1674,7 @@ function iiqapt_settings_page_html() {
                     </form>
                     <?php endif; ?>
                 </div>
-                <?php if ( $is_admin ) : ?>
+                <?php if ( $can_manage_results ) : ?>
                 <!-- Delete old -->
                 <form method="post" action="">
                     <input type="hidden" name="iiqapt_action" value="delete_logs">
@@ -1676,7 +1688,7 @@ function iiqapt_settings_page_html() {
 
             <!-- Bulk-action form wraps the table -->
             <form method="post" action="" id="iiqapt-logs-bulk-form">
-                <?php if ( $is_admin ) : ?>
+                <?php if ( $can_manage_results ) : ?>
                 <input type="hidden" name="iiqapt_action" value="bulk_delete_logs">
                 <?php wp_nonce_field( 'iiqapt_bulk_delete_logs_nonce' ); ?>
                 <?php endif; ?>
@@ -1684,7 +1696,7 @@ function iiqapt_settings_page_html() {
                 <table class="wp-list-table widefat fixed striped">
                     <thead>
                         <tr>
-                            <?php if ( $is_admin ) : ?><th style="width:32px;"><input type="checkbox" id="iiqapt-select-all" title="<?php esc_attr_e( 'Select all', 'idiomiq-adaptive-placement-test' ); ?>"></th><?php endif; ?>
+                            <?php if ( $can_manage_results ) : ?><th style="width:32px;"><input type="checkbox" id="iiqapt-select-all" title="<?php esc_attr_e( 'Select all', 'idiomiq-adaptive-placement-test' ); ?>"></th><?php endif; ?>
                             <th><?php echo iiqapt_sort_link( 'date',      __( 'Date', 'idiomiq-adaptive-placement-test' ),          $orderby, $order, $bank_filter, $email_filter ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                             <th><?php echo iiqapt_sort_link( 'email',     __( 'Email', 'idiomiq-adaptive-placement-test' ),         $orderby, $order, $bank_filter, $email_filter ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
                             <?php if ( $show_names ) : ?><th><?php esc_html_e( 'Name', 'idiomiq-adaptive-placement-test' ); ?></th><?php endif; ?>
@@ -1725,7 +1737,7 @@ function iiqapt_settings_page_html() {
                             );
                         ?>
                             <tr>
-                                <?php if ( $is_admin ) : ?><td><input type="checkbox" name="log_ids[]" value="<?php echo esc_attr( (string) $log->id ); ?>"></td><?php endif; ?>
+                                <?php if ( $can_manage_results ) : ?><td><input type="checkbox" name="log_ids[]" value="<?php echo esc_attr( (string) $log->id ); ?>"></td><?php endif; ?>
                                 <td><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $log->date ) ) ); ?></td>
                                 <td><?php echo esc_html( $log->email ); ?></td>
                                 <?php if ( $show_names ) : ?><td><?php echo esc_html( $log->student_name ?? '' ); ?></td><?php endif; ?>
@@ -1735,7 +1747,7 @@ function iiqapt_settings_page_html() {
                                 <td><?php echo esc_html( $duration_fmt ); ?></td>
                                 <td style="white-space:nowrap;">
                                     <?php do_action( 'iiqapt_log_row_actions', $log ); ?>
-                                    <?php if ( $is_admin ) : ?>
+                                    <?php if ( $can_manage_results ) : ?>
                                     <a href="<?php echo esc_url( $delete_url ); ?>" class="button button-small" style="color:#dc2626;" onclick="return confirm('<?php echo esc_js( __( 'Delete this attempt?', 'idiomiq-adaptive-placement-test' ) ); ?>')"><?php esc_html_e( 'Delete', 'idiomiq-adaptive-placement-test' ); ?></a>
                                     <?php endif; ?>
                                 </td>
@@ -1744,7 +1756,7 @@ function iiqapt_settings_page_html() {
                     </tbody>
                 </table>
 
-                <?php if ( $is_admin ) : ?>
+                <?php if ( $can_manage_results ) : ?>
                 <div style="margin-top:8px;">
                     <button type="submit" class="button button-secondary"
                         onclick="return document.querySelectorAll('#iiqapt-logs-bulk-form input[name=\'log_ids[]\']:checked').length > 0 || (alert('<?php echo esc_js( __( 'Please select at least one attempt.', 'idiomiq-adaptive-placement-test' ) ); ?>'), false);"

@@ -1352,4 +1352,6 @@ function iiqapt_log_result( $email, $level, $bank_id, $score_data = '', $theta =
         'sub_level'        => $sub_level,
         'duration_seconds' => $duration_seconds,
     ] );
+
+    return (int) $wpdb->insert_id;
 }

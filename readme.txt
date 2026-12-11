@@ -4,7 +4,7 @@ Tags: cefr, placement test, english test, lead generation, esl
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.8
+Stable tag: 1.3.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,10 @@ Site owners should include the following information in their own Privacy Policy
 
 == Changelog ==
 
+= 1.3.9 =
+* Test results are now saved before the admin notification is sent, and add-ons can extend the admin notification email.
+* Editors and Shop Managers can now export and delete results, not just view them.
+
 = 1.3.8 =
 * The progress bar now shows progress through the whole test instead of restarting with each block of five questions.
 * The question counter now counts across the whole test (e.g. "Question 13 of 40"); %total% is Max Batches × 5.
@@ -200,6 +204,9 @@ Site owners should include the following information in their own Privacy Policy
 * Option to delete all plugin data on uninstall.
 
 == Upgrade Notice ==
+
+= 1.3.9 =
+Adds a hook for extending the admin notification email.
 
 = 1.3.8 =
 The progress bar and question counter now track the whole test.
