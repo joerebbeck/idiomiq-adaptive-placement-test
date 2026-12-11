@@ -515,10 +515,10 @@ function iiqapt_register_settings() {
 
     // Messages (own group so saving General never clears these)
     register_setting( 'iiqapt_msg_options', 'iiqapt_email_subject',        [ 'sanitize_callback' => 'sanitize_text_field' ] );
-    register_setting( 'iiqapt_msg_options', 'iiqapt_email_body',            [ 'sanitize_callback' => 'sanitize_textarea_field' ] );
+    register_setting( 'iiqapt_msg_options', 'iiqapt_email_body',            [ 'sanitize_callback' => 'wp_kses_post' ] );
     register_setting( 'iiqapt_msg_options', 'iiqapt_admin_email',           [ 'sanitize_callback' => 'iiqapt_sanitize_admin_emails' ] );
     register_setting( 'iiqapt_msg_options', 'iiqapt_admin_email_subject',   $str );
-    register_setting( 'iiqapt_msg_options', 'iiqapt_admin_email_body',      [ 'sanitize_callback' => 'sanitize_textarea_field' ] );
+    register_setting( 'iiqapt_msg_options', 'iiqapt_admin_email_body',      [ 'sanitize_callback' => 'wp_kses_post' ] );
     register_setting( 'iiqapt_msg_options', 'iiqapt_email_footer',          [ 'sanitize_callback' => 'wp_kses_post' ] );
 
     // Before — content
@@ -1341,14 +1341,14 @@ function iiqapt_settings_page_html() {
                 </div>
 
                 <?php submit_button(__('Save Settings', 'idiomiq-adaptive-placement-test')); ?>
+            </form>
 
-                <hr>
-                <h3><?php esc_html_e( 'Reset Templates', 'idiomiq-adaptive-placement-test' ); ?></h3>
-                <form method="post" action="">
-                    <input type="hidden" name="iiqapt_action" value="reset_email_templates">
-                    <?php wp_nonce_field('iiqapt_reset_email_nonce'); ?>
-                    <?php submit_button(__('Reset to Defaults', 'idiomiq-adaptive-placement-test'), 'secondary', 'submit', false, ['onclick' => "return confirm('" . esc_js(__('Are you sure you want to reset all email templates to default?', 'idiomiq-adaptive-placement-test')) . "');"]); ?>
-                </form>
+            <hr>
+            <h3><?php esc_html_e( 'Reset Templates', 'idiomiq-adaptive-placement-test' ); ?></h3>
+            <form method="post" action="">
+                <input type="hidden" name="iiqapt_action" value="reset_email_templates">
+                <?php wp_nonce_field('iiqapt_reset_email_nonce'); ?>
+                <?php submit_button(__('Reset to Defaults', 'idiomiq-adaptive-placement-test'), 'secondary', 'submit', false, ['onclick' => "return confirm('" . esc_js(__('Are you sure you want to reset all email templates to default?', 'idiomiq-adaptive-placement-test')) . "');"]); ?>
             </form>
         <?php elseif ($active_tab == 'questions'): ?>
             <?php

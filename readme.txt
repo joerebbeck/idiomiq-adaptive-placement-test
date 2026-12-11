@@ -4,7 +4,7 @@ Tags: cefr, placement test, english test, lead generation, esl
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.6
+Stable tag: 1.3.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,10 @@ Site owners should include the following information in their own Privacy Policy
 
 == Changelog ==
 
+= 1.3.7 =
+* Fixed the Messages tab: Save Settings reset all email settings to their defaults instead of saving them, so recipients, subjects, bodies and footer could not be changed.
+* Student and admin email bodies now keep their HTML formatting when saved.
+
 = 1.3.6 =
 * Added a %name% placeholder to the student and admin emails, and a Name column in the results log and CSV export (shown when names are collected).
 * Added hooks that let add-ons collect a student name, adjust the student email and replace the end-screen result with a message.
@@ -192,6 +196,9 @@ Site owners should include the following information in their own Privacy Policy
 * Option to delete all plugin data on uninstall.
 
 == Upgrade Notice ==
+
+= 1.3.7 =
+Fixes email settings not saving on the Messages tab. After updating, re-enter any custom email text or recipients and save.
 
 = 1.3.6 =
 Adds name support in emails and the results log, plus new add-on hooks. Updates the database table automatically.
